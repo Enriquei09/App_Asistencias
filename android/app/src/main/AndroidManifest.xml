@@ -1,6 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- API de asistencias -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Ubicación de cada checada (geocerca) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Foto de la checada -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+
     <application
-        android:label="app_asistencias"
+        android:label="Asistencia"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

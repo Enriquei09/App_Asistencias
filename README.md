@@ -1,17 +1,61 @@
-# app_asistencias
+# App Asistencias
 
-A new Flutter project.
+App de los empleados (Android / iOS) para checar entrada y salida, consultar su
+horario y responder la conformidad de cada periodo. Consume la API
+`/api/v1` de `systemar-asistencias` (Laravel + Sanctum).
 
-## Getting Started
+## Correr en un teléfono contra el backend local
 
-This project is a starting point for a Flutter application.
+1. Levanta el backend escuchando en la red local:
 
-A few resources to get you started if this is your first Flutter project:
+   ```sh
+   php artisan serve --host=0.0.0.0 --port=8000
+   ```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+2. Averigua la IP de tu PC en la red Wi-Fi (`ipconfig` en Windows), por ejemplo
+   `192.168.1.50`. El teléfono debe estar en la misma red.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+3. Corre la app indicando la URL de la API:
+
+   ```sh
+   flutter run --dart-define=API_URL=http://192.168.1.50:8000/api/v1
+   ```
+
+   Sin `API_URL` se usa `http://10.0.2.2:8000/api/v1` (la PC vista desde el
+   emulador de Android). `127.0.0.1` no sirve en un teléfono físico.
+
+El tráfico `http` solo está permitido en builds de debug (Android) y en la red
+local (iOS). En producción la API debe ir por `https`.
+
+## Qué usa de la API
+
+| Endpoint | En la app |
+| --- | --- |
+| `POST login`, `POST logout` | Inicio y cierre de sesión. Un token por teléfono (`dispositivo` = id estable guardado en el almacenamiento seguro). |
+| `PUT contrasena` | Pantalla obligatoria cuando `debe_cambiar_contrasena` o la API responde 403 `cambio_contrasena`. |
+| `GET yo` | Perfil, centro de trabajo y política (foto / ubicación obligatorias). Se guarda para abrir la app sin conexión. |
+| `GET avisos`, `POST avisos/{id}/aceptar` | Pantalla de aviso de privacidad y acuerdo; bloquea la app mientras haya pendientes (403 `aceptacion_pendiente`). |
+| `POST checadas` | Entrada/salida con GPS, precisión, foto y señal de ubicación simulada. Cada checada lleva `uuid`; sin conexión se guarda en una cola local y se manda en lote al volver la red. |
+| `GET checadas`, `GET horario` | Inicio, Mi horario (día/semana/mes) y el estimado del mes en curso. |
+| `GET conformidades`, `POST conformidades/{id}/responder` | Resumen oficial de cada periodo cerrado y la respuesta *conforme* / *no conforme* con motivo. |
+
+`POST dispositivos/checadas` es para checadores físicos; la app no lo usa.
+
+## Lo que todavía no tiene endpoint
+
+- **Solicitudes** (vacaciones, baja por emergencia): las pantallas existen pero
+  no envían nada; muestran un aviso de vista previa.
+- **Alertas**: se calculan en el teléfono a partir del horario, las checadas,
+  la cola y las conformidades. No hay notificaciones push.
+- Faltas y retardos del mes en curso son un **cálculo preliminar**; los
+  oficiales llegan en la conformidad del periodo.
+
+## Pruebas
+
+```sh
+flutter analyze
+flutter test
+```
+
+`test/api_contract_test.dart` verifica el formato de las peticiones y
+respuestas contra lo que valida el backend.

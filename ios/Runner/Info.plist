@@ -24,6 +24,18 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Tu ubicación se registra con cada checada para validar que estés en tu centro de trabajo.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>La foto se adjunta a tu checada como evidencia de asistencia.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Permite elegir una imagen como evidencia.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- Permite el servidor de desarrollo en la red local por http. Quitar en producción. -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
