@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/neumorphism.dart';
 
-/// Selector segmentado tipo "píldora" (Todas / Pendientes / Historial, etc).
+/// Selector segmentado: pista hundida con una pieza en relieve que se desliza
+/// hasta la pestaña elegida (Todas / Pendientes / Historial, etc).
 class PillTabs extends StatelessWidget {
   const PillTabs({
     super.key,
@@ -21,24 +23,48 @@ class PillTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.muted,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: _PillTab(
-                label: labels[i],
-                selected: i == selectedIndex,
-                badge: badges[i] ?? 0,
-                onTap: () => onChanged(i),
+    final n = labels.length;
+    final alignX = n <= 1 ? 0.0 : -1 + 2 * selectedIndex / (n - 1);
+
+    return NeuInset(
+      padding: const EdgeInsets.all(5),
+      child: SizedBox(
+        height: 40,
+        child: Stack(
+          children: [
+            AnimatedAlign(
+              duration: Neu.medium,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment(alignX, 0),
+              child: FractionallySizedBox(
+                widthFactor: 1 / n,
+                heightFactor: 1,
+                child: const NeuSurface(
+                  radius: 12,
+                  depth: 0.4,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.primaryLight, AppColors.primaryDark],
+                  ),
+                ),
               ),
             ),
-        ],
+            Row(
+              children: [
+                for (var i = 0; i < n; i++)
+                  Expanded(
+                    child: _PillTab(
+                      label: labels[i],
+                      selected: i == selectedIndex,
+                      badge: badges[i] ?? 0,
+                      onTap: () => onChanged(i),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -65,26 +91,19 @@ class _PillTab extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
-          ),
+        child: Center(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
+                child: AnimatedDefaultTextStyle(
+                  duration: Neu.medium,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: selected ? Colors.white : AppColors.textPrimary,
                   ),
+                  child: Text(label, overflow: TextOverflow.ellipsis),
                 ),
               ),
               if (badge > 0) ...[

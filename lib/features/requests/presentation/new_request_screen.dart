@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/form_widgets.dart';
 import '../../../shared/widgets/pill_tabs.dart';
 import '../application/requests_providers.dart';
 import '../domain/leave_request.dart';
 import 'requests_screen.dart' show NotConnectedNotice;
+import '../../../core/theme/neumorphism.dart';
 
 class NewRequestScreen extends ConsumerStatefulWidget {
   const NewRequestScreen({super.key, this.initialType = RequestType.vacation});
@@ -112,7 +112,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
                 onChanged: (v) => setState(() => _attachment = v),
               ),
               const SizedBox(height: 24),
-              FilledButton.icon(
+              NeuFilledButton.icon(
                 onPressed: _sending ? null : _submit,
                 icon: const Icon(Icons.send_outlined),
                 label: Text(_sending ? 'Enviando…' : 'Enviar solicitud'),
@@ -162,7 +162,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
         const SizedBox(height: 12),
         Text(
           'Total: $_vacationDays ${_vacationDays == 1 ? 'día' : 'días'}',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         const FieldLabel('Comentario (opcional)'),
         TextFormField(
@@ -270,30 +270,27 @@ class _EmergencyOption extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? AppColors.primary : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.radius),
-          side: BorderSide(
-            color: selected ? AppColors.primary : AppColors.border,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radius),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              children: [
-                Icon(type.icon, color: fg),
-                const SizedBox(height: 4),
-                Text(
-                  type.label,
-                  style: TextStyle(fontSize: 12, color: fg),
-                ),
-              ],
+      child: NeuSurface(
+        onTap: onTap,
+        radius: 16,
+        depth: selected ? 0.35 : 0.7,
+        gradient: selected
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.primaryLight, AppColors.primaryDark],
+              )
+            : null,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          children: [
+            Icon(type.icon, color: fg),
+            const SizedBox(height: 4),
+            Text(
+              type.label,
+              style: TextStyle(fontSize: 12, color: fg),
             ),
-          ),
+          ],
         ),
       ),
     );

@@ -1,39 +1,40 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/neumorphism.dart';
 
-/// Tarjeta blanca con borde suave, usada en casi todas las pantallas.
+/// Tarjeta en relieve neumórfico, usada en casi todas las pantallas.
+/// Aparece con una animación de entrada y, si tiene [onTap], se hunde al tocarla.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.onTap,
-    this.color = AppColors.surface,
-    this.borderColor = AppColors.border,
+    this.color,
+    this.borderColor,
+    this.animate = true,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  final Color color;
-  final Color borderColor;
+  final Color? color;
+
+  /// Borde opcional, para resaltar una tarjeta (por ejemplo una alerta nueva).
+  final Color? borderColor;
+
+  /// Desactívalo si la tarjeta se reconstruye con frecuencia.
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppTheme.radius);
-    return Material(
+    final card = NeuSurface(
+      onTap: onTap,
       color: color,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: borderColor),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
-      ),
+      borderColor: borderColor,
+      padding: padding,
+      child: child,
     );
+    return animate ? FadeSlideIn(child: card) : card;
   }
 }

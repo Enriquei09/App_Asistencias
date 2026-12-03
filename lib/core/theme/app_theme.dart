@@ -1,34 +1,49 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'neumorphism.dart';
 
 abstract final class AppTheme {
-  static const double radius = 12;
+  static const double radius = Neu.radius;
 
-  static ThemeData get light {
+  /// Tema de la paleta activa (clara u oscura, según el sistema).
+  static ThemeData get current {
     final scheme = ColorScheme.fromSeed(
+      brightness: AppColors.brightness,
       seedColor: AppColors.primary,
       primary: AppColors.primary,
       surface: AppColors.surface,
       error: AppColors.danger,
     );
 
-    final roundedShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
+    const fieldBorder = NeuInsetBorder();
+    final text = AppColors.textPrimary;
+    const transitions = PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: NeuPageTransitionsBuilder(),
+        TargetPlatform.iOS: NeuPageTransitionsBuilder(),
+        TargetPlatform.windows: NeuPageTransitionsBuilder(),
+        TargetPlatform.macOS: NeuPageTransitionsBuilder(),
+        TargetPlatform.linux: NeuPageTransitionsBuilder(),
+      },
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
-      appBarTheme: const AppBarTheme(
+      canvasColor: AppColors.background,
+      splashFactory: NoSplash.splashFactory,
+      pageTransitionsTheme: transitions,
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: AppColors.textPrimary,
+          color: text,
           fontSize: 20,
           fontWeight: FontWeight.w700,
         ),
@@ -41,42 +56,40 @@ abstract final class AppTheme {
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
+      // Los botones de la app son NeuFilledButton / NeuOutlinedButton; estos
+      // estilos cubren los de Material que queden (diálogos, TextButton...).
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(50),
-          shape: roundedShape,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          backgroundColor: AppColors.surface,
-          minimumSize: const Size.fromHeight(50),
-          side: const BorderSide(color: AppColors.border),
-          shape: roundedShape,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: AppColors.inset,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        hintStyle: const TextStyle(color: AppColors.textSecondary),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: const BorderSide(color: AppColors.border),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        hintStyle: TextStyle(color: AppColors.textSecondary),
+        border: fieldBorder,
+        enabledBorder: fieldBorder,
+        disabledBorder: fieldBorder,
+        focusedBorder: fieldBorder.copyWith(
+          borderSide: BorderSide(color: AppColors.primary, width: 1.5),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: const BorderSide(color: AppColors.border),
+        errorBorder: fieldBorder.copyWith(
+          borderSide: BorderSide(color: AppColors.danger, width: 1.2),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        focusedErrorBorder: fieldBorder.copyWith(
+          borderSide: BorderSide(color: AppColors.danger, width: 1.5),
         ),
       ),
       cardTheme: CardThemeData(
@@ -85,48 +98,49 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: const BorderSide(color: AppColors.border),
         ),
       ),
-      dividerTheme: const DividerThemeData(
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 12,
+        shadowColor: AppColors.shadowDark,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
         color: AppColors.border,
         space: 1,
         thickness: 1,
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
-        height: 64,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: states.contains(WidgetState.selected)
-                ? AppColors.primary
-                : AppColors.textSecondary,
-          ),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? AppColors.primary
-                : AppColors.textSecondary,
-          ),
-        ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: AppColors.primary,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.all(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.primary
-              : AppColors.border,
+              : AppColors.shadowDark,
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.textPrimary,
+        contentTextStyle: TextStyle(color: AppColors.background),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
     );
   }
 }

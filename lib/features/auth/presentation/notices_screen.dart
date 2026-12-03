@@ -8,6 +8,7 @@ import '../../../shared/widgets/form_widgets.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../application/auth_controller.dart';
 import '../domain/legal_document.dart';
+import '../../../core/theme/neumorphism.dart';
 
 final noticesProvider = FutureProvider.autoDispose<List<LegalDocument>>(
   (ref) => ref.watch(authRepositoryProvider).fetchNotices(),
@@ -65,7 +66,7 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
               children: [
                 Text('$e', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
-                OutlinedButton(
+                NeuOutlinedButton(
                   onPressed: () => ref.invalidate(noticesProvider),
                   child: const Text('Reintentar'),
                 ),
@@ -76,7 +77,7 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
         data: (docs) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            const Text(
+            Text(
               'Para usar la app debes leer y aceptar las versiones vigentes de '
               'estos documentos.',
               style: TextStyle(color: AppColors.textSecondary),
@@ -91,7 +92,7 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
               const SizedBox(height: 12),
             ],
             if (docs.isNotEmpty && docs.every((d) => d.accepted))
-              FilledButton(
+              NeuFilledButton(
                 onPressed: () =>
                     ref.read(authControllerProvider.notifier).refreshProfile(),
                 child: const Text('Continuar'),
@@ -125,22 +126,22 @@ class _DocumentCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   doc.typeLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
                 ),
               ),
               doc.accepted
-                  ? const StatusChip(
+                  ? StatusChip(
                       label: 'Aceptado',
                       color: AppColors.success,
                       background: AppColors.successSoft,
                       icon: Icons.check,
                     )
-                  : const StatusChip(
+                  : StatusChip(
                       label: 'Pendiente',
-                      color: Color(0xFFB45309),
+                      color: AppColors.amber,
                       background: AppColors.warningSoft,
                     ),
             ],
@@ -149,16 +150,16 @@ class _DocumentCard extends StatelessWidget {
           Text(doc.title, style: Theme.of(context).textTheme.titleSmall),
           Text(
             'Versión ${doc.version}',
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
-          OutlinedButton(
+          NeuOutlinedButton(
             onPressed: () => _read(context),
             child: const Text('Leer documento'),
           ),
           if (!doc.accepted) ...[
             const SizedBox(height: 8),
-            FilledButton(
+            NeuFilledButton(
               onPressed: onAccept,
               child: Text(accepting ? 'Enviando…' : 'He leído y acepto'),
             ),

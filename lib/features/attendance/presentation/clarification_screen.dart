@@ -8,6 +8,7 @@ import '../../../core/utils/date_formats.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/form_widgets.dart';
 import '../application/conformity_providers.dart';
+import '../../../core/theme/neumorphism.dart';
 
 /// "No estoy conforme": rechaza la conformidad de un periodo con un motivo
 /// (`POST /conformidades/{id}/responder`, decision = rechazada).
@@ -95,7 +96,7 @@ class _ClarificationScreenState extends ConsumerState<ClarificationScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            const Center(
+            Center(
               child: Icon(
                 Icons.assignment_late_outlined,
                 size: 72,
@@ -155,13 +156,13 @@ class _ClarificationScreenState extends ConsumerState<ClarificationScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Si tienes evidencia (fotos, constancias), entrégala a Recursos '
               'Humanos.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 24),
-            FilledButton.icon(
+            NeuFilledButton.icon(
               onPressed: _sending ? null : _submit,
               icon: const Icon(Icons.send_outlined),
               label: Text(_sending ? 'Enviando…' : 'Enviar aclaración'),

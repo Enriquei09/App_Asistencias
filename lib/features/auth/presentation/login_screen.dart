@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/form_widgets.dart';
 import '../application/auth_controller.dart';
+import '../../../core/theme/neumorphism.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -41,45 +42,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final error = auth.error;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            const _Header(),
-            Transform.translate(
-              offset: const Offset(0, -28),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            children: [
+              const SizedBox(height: 40),
+              const _Header(),
+              const SizedBox(height: 36),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 250),
                 child: _buildForm(isLoading, error),
               ),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 24),
-              child: Text(
-                'v${AppConstants.version} · Soporte',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  'v${AppConstants.version} · Soporte',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildForm(bool isLoading, String? error) {
-    return Container(
+    return NeuSurface(
+      radius: 28,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
       child: Form(
         key: _formKey,
         child: AutofillGroup(
@@ -154,11 +146,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 4),
                 Text(
                   error,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: AppColors.danger, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 12),
-              FilledButton.icon(
+              NeuFilledButton.icon(
                 onPressed: isLoading ? null : _submit,
                 icon: isLoading
                     ? const SizedBox.square(
@@ -184,56 +176,54 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return ClipPath(
-      clipper: _WaveClipper(),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.fromLTRB(24, top + 48, 24, 80),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.primaryDark, AppColors.primary],
+    // El logo entra inflándose con un pequeño rebote; el texto aparece después.
+    return Column(
+      children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: Neu.reduceMotion(context) ? 1 : 0, end: 1),
+          duration: const Duration(milliseconds: 750),
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.scale(
+            scale: 0.55 + 0.45 * t,
+            child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
+          ),
+          child: Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surface,
+              boxShadow: Neu.raised(),
+            ),
+            child: Icon(
+              Icons.event_available_outlined,
+              size: 60,
+              color: AppColors.primary,
+            ),
           ),
         ),
-        child: const Column(
-          children: [
-            Icon(Icons.event_available_outlined, size: 72, color: Colors.white),
-            SizedBox(height: 12),
-            Text(
-              'Asistencia',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
+        const SizedBox(height: 22),
+        FadeSlideIn(
+          delay: Duration(milliseconds: 150),
+          child: Column(
+            children: [
+              Text(
+                'Asistencia',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            SizedBox(height: 4),
-            Text(
-              'Control de jornada laboral',
-              style: TextStyle(color: Colors.white70, fontSize: 14),
-            ),
-          ],
+              SizedBox(height: 4),
+              Text(
+                'Control de jornada laboral',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
-}
-
-class _WaveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final h = size.height;
-    final w = size.width;
-    return Path()
-      ..lineTo(0, h - 40)
-      ..quadraticBezierTo(w * 0.25, h, w * 0.5, h - 24)
-      ..quadraticBezierTo(w * 0.78, h - 48, w, h - 16)
-      ..lineTo(w, 0)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

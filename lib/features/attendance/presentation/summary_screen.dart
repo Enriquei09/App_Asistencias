@@ -13,6 +13,7 @@ import '../application/attendance_providers.dart';
 import '../application/conformity_providers.dart';
 import '../domain/attendance_models.dart';
 import '../domain/conformity.dart';
+import '../../../core/theme/neumorphism.dart';
 
 /// Resumen de asistencia: el oficial de cada periodo cerrado (conformidad) y
 /// un estimado del mes en curso.
@@ -79,7 +80,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
               Text(
                 'No se pudieron cargar los periodos cerrados: '
                 '${conformitiesAsync.error}',
-                style: const TextStyle(color: AppColors.danger, fontSize: 12),
+                style: TextStyle(color: AppColors.danger, fontSize: 12),
               ),
             ],
             const SizedBox(height: 16),
@@ -144,7 +145,7 @@ class _EstimateView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 if (s.incidents.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Text(
                       'Sin incidencias en este periodo.',
@@ -174,7 +175,7 @@ class _IncidentTile extends StatelessWidget {
     final isAbsence = day.status == DayStatus.absence;
     final (color, bg, letter) = isAbsence
         ? (AppColors.danger, AppColors.dangerSoft, 'F')
-        : (const Color(0xFFB45309), AppColors.warningSoft, 'R');
+        : (AppColors.amber, AppColors.warningSoft, 'R');
     final s = day.schedule;
     final description = isAbsence
         ? 'Sin registro de entrada ni salida'
@@ -210,7 +211,7 @@ class _IncidentTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
@@ -255,8 +256,8 @@ class _ConformityViewState extends ConsumerState<_ConformityView> {
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+          NeuFilledButton(
+            compact: true,
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Estoy conforme'),
           ),
@@ -283,7 +284,7 @@ class _ConformityViewState extends ConsumerState<_ConformityView> {
     final c = widget.conformity;
     final totals = c.totals;
     final (color, bg) = switch (c.status) {
-      ConformityStatus.pending => (const Color(0xFFB45309), AppColors.warningSoft),
+      ConformityStatus.pending => (AppColors.amber, AppColors.warningSoft),
       ConformityStatus.agreed => (AppColors.success, AppColors.successSoft),
       ConformityStatus.rejected => (AppColors.danger, AppColors.dangerSoft),
     };
@@ -298,7 +299,7 @@ class _ConformityViewState extends ConsumerState<_ConformityView> {
             Expanded(
               child: Text(
                 '${c.payGroup} · ${c.punchCount} checadas',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
             ),
             StatusChip(label: c.status.label, color: color, background: bg),
@@ -336,13 +337,13 @@ class _ConformityViewState extends ConsumerState<_ConformityView> {
         ],
         const SizedBox(height: 16),
         if (c.isPending) ...[
-          FilledButton.icon(
+          NeuFilledButton.icon(
             onPressed: _sending ? null : _agree,
             icon: const Icon(Icons.check),
             label: const Text('Estoy conforme'),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
+          NeuOutlinedButton.icon(
             onPressed: _sending
                 ? null
                 : () => context.push(AppRoutes.clarificationFor(c.id)),
@@ -372,7 +373,7 @@ class _ConformityViewState extends ConsumerState<_ConformityView> {
           const SizedBox(height: 12),
           Text(
             'Sello: ${c.seal}',
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
         ],
       ],
@@ -448,7 +449,7 @@ class _Note extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 18, color: AppColors.primary),
+          Icon(Icons.info_outline, size: 18, color: AppColors.primary),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
         ],
@@ -526,7 +527,7 @@ class _StatCard extends StatelessWidget {
             stat.caption,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/form_widgets.dart';
 import '../application/auth_controller.dart';
+import '../../../core/theme/neumorphism.dart';
 
 /// Cambio de contraseña obligatorio (alta o restablecimiento): `PUT /contrasena`.
 class ChangePasswordScreen extends ConsumerStatefulWidget {
@@ -94,7 +95,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              const Text(
+              Text(
                 'Por seguridad, cambia la contraseña temporal que te dieron por '
                 'una que solo tú conozcas.',
                 style: TextStyle(color: AppColors.textSecondary),
@@ -135,11 +136,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 const SizedBox(height: 12),
                 Text(
                   _generalError!,
-                  style: const TextStyle(color: AppColors.danger),
+                  style: TextStyle(color: AppColors.danger),
                 ),
               ],
               const SizedBox(height: 24),
-              FilledButton(
+              NeuFilledButton(
                 onPressed: _saving ? null : _submit,
                 child: Text(_saving ? 'Guardando…' : 'Guardar contraseña'),
               ),

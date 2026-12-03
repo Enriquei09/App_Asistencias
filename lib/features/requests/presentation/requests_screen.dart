@@ -11,6 +11,7 @@ import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../application/requests_providers.dart';
 import '../domain/leave_request.dart';
+import '../../../core/theme/neumorphism.dart';
 
 class RequestsScreen extends ConsumerStatefulWidget {
   const RequestsScreen({super.key, this.initialType = RequestType.vacation});
@@ -52,7 +53,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
           const SizedBox(height: 12),
           const NotConnectedNotice(),
           const SizedBox(height: 12),
-          FilledButton.icon(
+          NeuFilledButton.icon(
             onPressed: () => context.push(AppRoutes.newRequestOf(_type)),
             icon: const Icon(Icons.add),
             label: const Text('Nueva solicitud'),
@@ -96,10 +97,10 @@ class NotConnectedNotice extends StatelessWidget {
         color: AppColors.warningSoft,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
+          Icon(Icons.info_outline, size: 18, color: AppColors.amber),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -122,7 +123,7 @@ class _RequestTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, bg) = switch (request.status) {
-      RequestStatus.inReview => (const Color(0xFFB45309), AppColors.warningSoft),
+      RequestStatus.inReview => (AppColors.amber, AppColors.warningSoft),
       RequestStatus.approved => (AppColors.success, AppColors.successSoft),
       RequestStatus.rejected => (AppColors.danger, AppColors.dangerSoft),
     };
@@ -151,7 +152,7 @@ class _RequestTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${DateFormats.range(request.startDate, request.endDate)} ($days)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
@@ -161,7 +162,7 @@ class _RequestTile extends StatelessWidget {
           ),
           StatusChip(label: request.status.label, color: color, background: bg),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+          Icon(Icons.chevron_right, color: AppColors.textSecondary),
         ],
       ),
     );
@@ -177,7 +178,7 @@ class _RequestTile extends StatelessWidget {
                 width: 110,
                 child: Text(
                   label,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
               Expanded(child: Text(value)),

@@ -1,5 +1,7 @@
 import 'package:app_asistencias/app.dart';
 import 'package:app_asistencias/core/router/app_router.dart';
+import 'package:app_asistencias/core/theme/app_colors.dart';
+import 'package:app_asistencias/core/theme/neumorphism.dart';
 import 'package:app_asistencias/features/alerts/application/alerts_providers.dart';
 import 'package:app_asistencias/features/alerts/domain/alert_models.dart';
 import 'package:app_asistencias/features/attendance/domain/attendance_models.dart';
@@ -105,7 +107,7 @@ void main() {
     await tester.tap(find.text('Registrar entrada'));
     await settle(tester);
     expect(find.text('Ubicación detectada'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Registrar entrada'));
+    await tester.tap(find.widgetWithText(NeuFilledButton, 'Registrar entrada'));
     await settle(tester);
 
     expect(api.sent.single.single.type, PunchType.entry);
@@ -115,11 +117,15 @@ void main() {
     // Conformidad pendiente.
     await tester.tap(find.text('Resumen').last);
     await settle(tester);
+    // El aviso "Entrada registrada" sigue visible y tapa el botón: se descarta.
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first))
+        .hideCurrentSnackBar();
+    await settle(tester);
     expect(find.textContaining('Pendiente'), findsWidgets);
     await tester.ensureVisible(find.text('Estoy conforme'));
     await tester.tap(find.text('Estoy conforme'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Estoy conforme').last);
+    await tester.tap(find.widgetWithText(NeuFilledButton, 'Estoy conforme').last);
     await settle(tester);
     expect(api.answers.single, (4, true, null));
   });
@@ -139,7 +145,7 @@ void main() {
     api.offline = true;
     await tester.tap(find.text('Registrar entrada'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Registrar entrada'));
+    await tester.tap(find.widgetWithText(NeuFilledButton, 'Registrar entrada'));
     await settle(tester);
 
     expect(find.text('Pendiente de envío'), findsOneWidget);
@@ -214,5 +220,49 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull, reason: 'Resumen estimado');
     expect(find.text('Detalle de incidencias'), findsOneWidget);
+
+    // El sistema pasa a modo oscuro con la app abierta: cambia la paleta y
+    // todas las pantallas siguen renderizando.
+    expect(AppColors.isDark, isFalse);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await settle(tester);
+    expect(AppColors.isDark, isTrue);
+    expect(AppColors.background, AppPalette.dark.background);
+    for (final location in locations) {
+      router.go(location);
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'oscuro: $location');
+    }
+
+    // ...y vuelve a modo claro.
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await settle(tester);
+    expect(AppColors.isDark, isFalse);
+  });
+
+  testWidgets('arranca directo en modo oscuro si el sistema lo tiene',
+      (tester) async {
+    _phone(tester);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final auth = FakeAuthRepository();
+    final api = FakeAttendanceRepository(now: _now);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: testOverrides(now: _now, auth: auth, attendance: api),
+      child: const App(),
+    ));
+    await settle(tester);
+
+    expect(find.text('Iniciar sesión'), findsOneWidget);
+    expect(AppColors.isDark, isTrue);
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor ??
+          Theme.of(tester.element(find.byType(Scaffold).first))
+              .scaffoldBackgroundColor,
+      AppPalette.dark.background,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

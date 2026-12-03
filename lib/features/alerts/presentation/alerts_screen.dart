@@ -114,7 +114,7 @@ class _GroupedList extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
           child: Text(
             g,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
@@ -165,7 +165,7 @@ class _AlertTile extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       color: highlighted ? AppColors.warningSoft : AppColors.surface,
-      borderColor: highlighted ? const Color(0xFFFBE3B0) : AppColors.border,
+      borderColor: highlighted ? AppColors.warningBorder : null,
       padding: const EdgeInsets.all(12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,7 +173,7 @@ class _AlertTile extends StatelessWidget {
           IconBox(
             icon: style.icon,
             color: style.color,
-            background: highlighted ? Colors.white : style.background,
+            background: style.background,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -194,7 +194,7 @@ class _AlertTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       DateFormats.relative(alert.createdAt),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
                       ),
@@ -204,7 +204,7 @@ class _AlertTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   alert.message,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
@@ -212,7 +212,7 @@ class _AlertTile extends StatelessWidget {
               ],
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(left: 4, top: 10),
             child: Icon(Icons.chevron_right, color: AppColors.textSecondary),
           ),

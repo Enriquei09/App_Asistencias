@@ -10,6 +10,7 @@ import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../application/attendance_providers.dart';
 import '../domain/attendance_models.dart';
+import '../../../core/theme/neumorphism.dart';
 
 class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({super.key});
@@ -69,18 +70,14 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
               },
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Faltas y retardos son un cálculo preliminar del teléfono. Los '
               'oficiales llegan en la conformidad del periodo.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
+            NeuOutlinedButton.icon(
               onPressed: () => context.go(AppRoutes.summary),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
-              ),
               icon: const Icon(Icons.bar_chart),
               label: const Text('Ver resumen del periodo'),
             ),
@@ -102,7 +99,7 @@ class _ErrorCard extends StatelessWidget {
     return AppCard(
       child: Column(
         children: [
-          const Icon(Icons.cloud_off, color: AppColors.textSecondary),
+          Icon(Icons.cloud_off, color: AppColors.textSecondary),
           const SizedBox(height: 8),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 8),
@@ -115,7 +112,7 @@ class _ErrorCard extends StatelessWidget {
 
 (Color, Color) _statusColors(DayStatus s) => switch (s) {
       DayStatus.attendance => (AppColors.success, AppColors.successSoft),
-      DayStatus.late => (const Color(0xFFB45309), AppColors.warningSoft),
+      DayStatus.late => (AppColors.amber, AppColors.warningSoft),
       DayStatus.absence => (AppColors.danger, AppColors.dangerSoft),
       DayStatus.rest ||
       DayStatus.unassigned =>
@@ -190,7 +187,7 @@ class _MonthView extends StatelessWidget {
                   child: Center(
                     child: Text(
                       d,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textSecondary,
@@ -226,7 +223,7 @@ class _MonthView extends StatelessWidget {
                   'Asistencia (${counts[DayStatus.attendance]})'),
               _Legend(AppColors.warning, 'Retardo (${counts[DayStatus.late]})'),
               _Legend(AppColors.danger, 'Falta (${counts[DayStatus.absence]})'),
-              const _Legend(Color(0xFFCBD2DC), 'Descanso'),
+              _Legend(AppColors.border, 'Descanso'),
             ],
           ),
         ],
@@ -265,8 +262,8 @@ class _DayCell extends StatelessWidget {
             DayStatus.upcoming ||
             DayStatus.pending =>
               (AppColors.textPrimary, Colors.transparent),
-            DayStatus.late => (AppColors.textPrimary, const Color(0xFFFFE9B5)),
-            DayStatus.absence => (AppColors.danger, const Color(0xFFFBD5D5)),
+            DayStatus.late => (AppColors.textPrimary, AppColors.warningTint),
+            DayStatus.absence => (AppColors.danger, AppColors.dangerTint),
             DayStatus.rest ||
             DayStatus.unassigned =>
               (AppColors.textPrimary, AppColors.muted),
@@ -282,7 +279,8 @@ class _DayCell extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: isToday ? Neu.raised(depth: 0.3) : null,
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -419,7 +417,7 @@ class _WeekRow extends StatelessWidget {
             child: Text(
               detail,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: AppColors.textSecondary),
             ),
           ),
           if (status != DayStatus.upcoming)
@@ -496,7 +494,7 @@ class _DayView extends StatelessWidget {
                 s.assigned
                     ? 'Día de descanso.'
                     : 'No tienes horario asignado este día.',
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: AppColors.textSecondary),
               ),
             ),
           if (day.punches.isNotEmpty) ...[
@@ -542,7 +540,7 @@ class _PunchRow extends StatelessWidget {
             ),
           ),
           if (!punch.reliableTime)
-            const Tooltip(
+            Tooltip(
               message: 'Hora no confiable',
               child: Icon(Icons.history_toggle_off,
                   size: 18, color: AppColors.warning),
@@ -552,7 +550,7 @@ class _PunchRow extends StatelessWidget {
             StatusChip(
               label: review.label,
               color: switch (review) {
-                PunchReview.pending => const Color(0xFFB45309),
+                PunchReview.pending => AppColors.amber,
                 PunchReview.approved => AppColors.success,
                 PunchReview.rejected => AppColors.danger,
               },

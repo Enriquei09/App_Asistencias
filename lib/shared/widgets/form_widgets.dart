@@ -77,7 +77,7 @@ class AttachmentField extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       attached ? 'Archivo adjunto' : subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
                       ),

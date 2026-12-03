@@ -14,6 +14,7 @@ import '../../attendance/domain/attendance_models.dart';
 import '../application/alerts_providers.dart';
 import '../domain/alert_models.dart';
 import 'alert_style.dart';
+import '../../../core/theme/neumorphism.dart';
 
 /// Detalle de una alerta. El contenido depende del tipo.
 class AlertDetailScreen extends ConsumerStatefulWidget {
@@ -112,7 +113,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      FilledButton.icon(
+      NeuFilledButton.icon(
         onPressed: () => context.push(AppRoutes.punchOf(PunchType.entry)),
         icon: const Icon(Icons.login),
         label: const Text('Registrar ahora'),
@@ -126,7 +127,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
 
     return [
       const SizedBox(height: 16),
-      const Center(
+      Center(
         child: Icon(Icons.access_time, size: 80, color: AppColors.primary),
       ),
       const SizedBox(height: 16),
@@ -136,7 +137,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: 8),
-      const Text(
+      Text(
         'Tu jornada de hoy sigue abierta. Recuerda registrar tu salida al '
         'finalizar tus actividades.',
         textAlign: TextAlign.center,
@@ -160,13 +161,13 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      FilledButton.icon(
+      NeuFilledButton.icon(
         onPressed: () => context.push(AppRoutes.punchOf(PunchType.exit)),
         icon: const Icon(Icons.logout),
         label: const Text('Registrar salida'),
       ),
       const SizedBox(height: 12),
-      OutlinedButton.icon(
+      NeuOutlinedButton.icon(
         onPressed: () {
           ref
               .read(exitReminderSnoozeProvider.notifier)
@@ -232,7 +233,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
           color: AppColors.primarySoft,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Row(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.info_outline, color: AppColors.primary, size: 20),
@@ -248,7 +249,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      OutlinedButton.icon(
+      NeuOutlinedButton.icon(
         onPressed: () => context.go(AppRoutes.schedule),
         icon: const Icon(Icons.calendar_month_outlined),
         label: const Text('Ver mi horario'),
@@ -280,7 +281,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
         ],
         const SizedBox(height: 16),
         if (alert.type == AlertType.offlineQueue)
-          FilledButton.icon(
+          NeuFilledButton.icon(
             onPressed: () async {
               await ref.read(punchControllerProvider.notifier).flush();
               if (!mounted) return;
@@ -294,7 +295,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
             label: const Text('Enviar ahora'),
           ),
         if (alert.type == AlertType.punchRejected)
-          FilledButton.icon(
+          NeuFilledButton.icon(
             onPressed: () {
               ref.read(punchControllerProvider.notifier).clearRejections();
               context.push(AppRoutes.punch);
@@ -303,13 +304,13 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
             label: const Text('Checar de nuevo'),
           ),
         if (alert.type == AlertType.punchReview)
-          OutlinedButton.icon(
+          NeuOutlinedButton.icon(
             onPressed: () => context.go(AppRoutes.schedule),
             icon: const Icon(Icons.calendar_month_outlined),
             label: const Text('Ver mi horario'),
           ),
         if (alert.type == AlertType.conformity)
-          FilledButton.icon(
+          NeuFilledButton.icon(
             onPressed: () => context.go(AppRoutes.summary),
             icon: const Icon(Icons.fact_check_outlined),
             label: const Text('Revisar periodo'),
@@ -346,7 +347,7 @@ class _Banner extends StatelessWidget {
         Text(
           message,
           textAlign: centered ? TextAlign.center : TextAlign.start,
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
       ],
     );

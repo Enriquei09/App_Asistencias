@@ -16,6 +16,7 @@ import '../../auth/application/auth_controller.dart';
 import '../application/attendance_providers.dart';
 import '../data/device_services.dart';
 import '../domain/attendance_models.dart';
+import '../../../core/theme/neumorphism.dart';
 
 /// Registrar una checada (entrada o salida) con ubicación y foto, según la
 /// política del empleado. Funciona en oficina y en campo.
@@ -190,7 +191,7 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
               onRemove: () => setState(() => _photoPath = null),
             ),
             if (policy?.requiresFaceRecognition ?? false)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
                   'Tu foto se comparará con tu registro para validar tu identidad.',
@@ -204,10 +205,10 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
                 child: Text(
                   blocker,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
-            FilledButton.icon(
+            NeuFilledButton.icon(
               onPressed: canSend ? _submit : null,
               icon: _sending
                   ? const SizedBox.square(
@@ -277,7 +278,7 @@ class _LocationCard extends StatelessWidget {
                       label: 'GPS: ± ${f.accuracyMeters} m',
                       color: f.accuracyMeters <= 50
                           ? AppColors.success
-                          : const Color(0xFFB45309),
+                          : AppColors.amber,
                       background: f.accuracyMeters <= 50
                           ? AppColors.successSoft
                           : AppColors.warningSoft,
@@ -290,7 +291,7 @@ class _LocationCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
             child: Row(
               children: [
-                const Icon(Icons.my_location, color: AppColors.textSecondary),
+                Icon(Icons.my_location, color: AppColors.textSecondary),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -312,20 +313,20 @@ class _LocationCard extends StatelessWidget {
                           '${f.longitude.toStringAsFixed(5)}\n'
                           '${DateFormats.numeric(f.timestamp.toLocal())}, '
                           '${DateFormats.time(f.timestamp.toLocal())}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
                       if (f?.isMocked ?? false)
-                        const Text(
+                        Text(
                           'Se detectó una ubicación simulada; la checada quedará en revisión.',
                           style: TextStyle(fontSize: 12, color: AppColors.danger),
                         ),
                       if (error != null)
                         Text(
                           error!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.danger,
                           ),
@@ -370,7 +371,7 @@ class _PhotoField extends StatelessWidget {
     if (path == null) {
       return AppCard(
         onTap: onTake,
-        child: const SizedBox(
+        child: SizedBox(
           height: 110,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -424,9 +425,9 @@ class _PhotoField extends StatelessWidget {
 class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFEFF3F8));
+    canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.inset);
     final road = Paint()
-      ..color = Colors.white
+      ..color = AppColors.surface
       ..strokeWidth = 8;
     for (var x = -20.0; x < size.width; x += 70) {
       canvas.drawLine(Offset(x, 0), Offset(x + 40, size.height), road);

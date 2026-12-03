@@ -10,14 +10,14 @@ class InfoRow extends StatelessWidget {
     required this.label,
     this.value,
     this.trailing,
-    this.iconColor = AppColors.textSecondary,
+    this.iconColor,
   });
 
   final IconData icon;
   final String label;
   final String? value;
   final Widget? trailing;
-  final Color iconColor;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +25,7 @@ class InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: iconColor),
+          Icon(icon, size: 18, color: iconColor ?? AppColors.textSecondary),
           const SizedBox(width: 12),
           Expanded(
             child: Text(label, style: const TextStyle(fontSize: 14)),

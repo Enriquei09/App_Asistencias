@@ -56,7 +56,7 @@ class AlertSettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Las alertas se muestran dentro de la app. Las notificaciones push '
             'y por correo se habilitarán cuando el servidor las envíe.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
@@ -84,7 +84,7 @@ class _SectionHeader extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
         ],
       ),

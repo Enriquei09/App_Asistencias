@@ -14,6 +14,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../requests/domain/leave_request.dart';
 import '../application/attendance_providers.dart';
 import '../domain/attendance_models.dart';
+import '../../../core/theme/neumorphism.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -73,7 +74,7 @@ class DashboardScreen extends ConsumerWidget {
                       backgroundColor: AppColors.primarySoft,
                       child: Text(
                         profile?.initials ?? '',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -87,7 +88,7 @@ class DashboardScreen extends ConsumerWidget {
                       children: [
                         Text(
                           _greeting(DateTime.now()),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textSecondary,
                           ),
@@ -114,9 +115,9 @@ class DashboardScreen extends ConsumerWidget {
               ),
               if (auth.offline || loadFailed) ...[
                 const SizedBox(height: 12),
-                const _Banner(
+                _Banner(
                   icon: Icons.cloud_off,
-                  color: Color(0xFFB45309),
+                  color: AppColors.amber,
                   background: AppColors.warningSoft,
                   text: 'Sin conexión con el servidor. Puedes checar; tus '
                       'checadas se enviarán al recuperar la conexión.',
@@ -139,7 +140,7 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               _ClockCard(today: today, profileCenter: profile?.employee?.workCenter),
               const SizedBox(height: 16),
-              FilledButton.icon(
+              NeuFilledButton.icon(
                 onPressed: today?.hasEntry ?? false
                     ? null
                     : () => context.push(AppRoutes.punchOf(PunchType.entry)),
@@ -147,7 +148,7 @@ class DashboardScreen extends ConsumerWidget {
                 label: const Text('Registrar entrada'),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
+              NeuOutlinedButton.icon(
                 onPressed: !(today?.hasEntry ?? false) || (today?.hasExit ?? false)
                     ? null
                     : () => context.push(AppRoutes.punchOf(PunchType.exit)),
@@ -276,7 +277,7 @@ class _ClockCardState extends State<_ClockCard> {
         ('En jornada', AppColors.primary, AppColors.primarySoft),
       _ when schedule != null && !schedule.isWorkday =>
         ('Día de descanso', AppColors.textSecondary, AppColors.muted),
-      _ => ('Entrada pendiente', const Color(0xFFB45309), AppColors.warningSoft),
+      _ => ('Entrada pendiente', AppColors.amber, AppColors.warningSoft),
     };
 
     final shiftText = switch (schedule) {
@@ -294,7 +295,7 @@ class _ClockCardState extends State<_ClockCard> {
         children: [
           Text(
             DateFormats.longDay(_now),
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
@@ -355,11 +356,11 @@ class _TodayRecordCard extends StatelessWidget {
     final (label, color, bg) = switch (t) {
       TodayAttendance(hasQueued: true) => (
           sending ? 'Enviando…' : 'Pendiente de envío',
-          const Color(0xFFB45309),
+          AppColors.amber,
           AppColors.warningSoft,
         ),
       TodayAttendance(day: AttendanceDay(hasPunchInReview: true)) =>
-        ('En revisión', const Color(0xFFB45309), AppColors.warningSoft),
+        ('En revisión', AppColors.amber, AppColors.warningSoft),
       TodayAttendance(day: AttendanceDay(status: DayStatus.late)) =>
         ('Retardo', AppColors.danger, AppColors.dangerSoft),
       TodayAttendance(hasExit: true) =>
@@ -376,7 +377,7 @@ class _TodayRecordCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   l,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
               v,
