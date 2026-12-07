@@ -307,5 +307,135 @@ void main() {
         {'desde': '2026-11-01', 'hasta': '2026-11-30'},
       );
     });
+
+    // Respuesta tal como la arma MiCalendarioController.
+    test('GET /calendario', () async {
+      final c = _client((_) => (200, {
+            'desde': '2026-11-01',
+            'hasta': '2026-11-30',
+            'festivos': [
+              {
+                'fecha': '2026-11-16',
+                'nombre': 'Revolución Mexicana',
+                'tipo': 'oficial',
+                'tipo_etiqueta': 'Oficial',
+              },
+            ],
+            'ausencias': [
+              {
+                'id': 9,
+                'tipo_clave': 'vacaciones',
+                'tipo_nombre': 'Vacaciones',
+                'tono': 'cielo',
+                'desde': '2026-11-09',
+                'hasta': '2026-11-11',
+                'dias': 3,
+              },
+            ],
+            'faltas': [
+              {
+                'fecha': '2026-11-18',
+                'estado': 'falta',
+                'estado_etiqueta': 'Falta',
+                'marca': 'incidencia',
+                'zona_horaria': 'America/Mexico_City',
+                'horario': '09:00 – 18:00',
+                'entrada': null,
+                'salida': null,
+                'minutos_retardo': 0,
+                'minutos_salida_anticipada': 0,
+                'minutos_trabajados': 0,
+                'minutos_extra_autorizados': 0,
+                'es_festivo': false,
+                'incidencias': [],
+                'justificadas': [],
+                'por_justificar': ['falta'],
+              },
+            ],
+            'asistencias': [
+              {
+                'fecha': '2026-11-19',
+                'estado': 'asistencia',
+                'estado_etiqueta': 'Asistencia',
+                'marca': 'incidencia',
+                'zona_horaria': 'America/Mexico_City',
+                'horario': '09:00 – 18:00',
+                'entrada': '09:14',
+                'salida': '18:02',
+                'minutos_retardo': 14,
+                'minutos_salida_anticipada': 0,
+                'minutos_trabajados': 528,
+                'minutos_extra_autorizados': 0,
+                'es_festivo': false,
+                'incidencias': [
+                  {'valor': 'retardo', 'etiqueta': 'Retardo'},
+                ],
+                'justificadas': [],
+                'por_justificar': ['retardo'],
+              },
+            ],
+          }));
+      final cal = await ApiAttendanceRepository(c.api)
+          .fetchCalendar(DateTime(2026, 11, 1), DateTime(2026, 11, 30));
+
+      final req = c.adapter.requests.single;
+      expect(req.path, '/calendario');
+      expect(req.queryParameters, {'desde': '2026-11-01', 'hasta': '2026-11-30'});
+
+      expect(cal.holidayOn(DateTime(2026, 11, 16))?.name, 'Revolución Mexicana');
+      final vac = cal.absenceOn(DateTime(2026, 11, 10))!;
+      expect(vac.typeName, 'Vacaciones');
+      expect(vac.color, toneColors['cielo']);
+      expect(cal.absenceOn(DateTime(2026, 11, 12)), isNull);
+
+      final falta = cal.dayOn(DateTime(2026, 11, 18))!;
+      expect(falta.isAbsence, isTrue);
+      expect(falta.toJustify, ['falta']);
+
+      final late = cal.dayOn(DateTime(2026, 11, 19))!;
+      expect(late.isLate, isTrue);
+      expect(late.entry, '09:14');
+      expect(late.workedMinutes, 528);
+      expect(late.incidents.single.label, 'Retardo');
+    });
+
+    // Respuesta tal como la arma MiAcumuladoController.
+    test('GET /acumulado', () async {
+      final c = _client((_) => (200, {
+            'periodo': 'quincena',
+            'desde': '2026-11-16',
+            'hasta': '2026-11-30',
+            'totales': {
+              'dias': 6,
+              'a_tiempo': 4,
+              'retardos': 1,
+              'minutos_retardo': 14,
+              'faltas': 1,
+              'faltas_sin_justificar': 1,
+              'omisiones': 0,
+              'salidas_anticipadas': 0,
+              'salidas_despues': 2,
+              'minutos_trabajados': 2640,
+              'extra_autorizado': 30,
+              'extra_por_decidir': 0,
+            },
+          }));
+      final repo = ApiAttendanceRepository(c.api);
+      final a = await repo.fetchAccumulated(
+        AccumulatedPeriod.fortnight,
+        date: DateTime(2026, 11, 23),
+      );
+      expect(c.adapter.requests.single.path, '/acumulado');
+      expect(c.adapter.requests.single.queryParameters,
+          {'periodo': 'quincena', 'fecha': '2026-11-23'});
+      expect(a.period, AccumulatedPeriod.fortnight);
+      expect(a.from, DateTime(2026, 11, 16));
+      expect(a['minutos_trabajados'], 2640);
+      expect(a['no_existe'], 0);
+
+      // Sin fecha no se manda `fecha`: el backend usa hoy en la zona del centro.
+      await repo.fetchAccumulated(AccumulatedPeriod.year);
+      expect(c.adapter.requests.last.queryParameters, {'periodo': 'anio'});
+    });
   });
 }

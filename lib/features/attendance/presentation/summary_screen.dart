@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_formats.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/form_widgets.dart';
+import '../../../shared/widgets/pill_tabs.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../application/attendance_providers.dart';
 import '../application/conformity_providers.dart';
@@ -15,8 +16,8 @@ import '../domain/attendance_models.dart';
 import '../domain/conformity.dart';
 import '../../../core/theme/neumorphism.dart';
 
-/// Resumen de asistencia: el oficial de cada periodo cerrado (conformidad) y
-/// un estimado del mes en curso.
+/// Resumen de asistencia: el acumulado de la semana, quincena, mes o año
+/// (`GET /acumulado`) y el resumen de cada periodo cerrado (conformidad).
 class SummaryScreen extends ConsumerStatefulWidget {
   const SummaryScreen({super.key});
 
@@ -25,7 +26,7 @@ class SummaryScreen extends ConsumerStatefulWidget {
 }
 
 class _SummaryScreenState extends ConsumerState<SummaryScreen> {
-  /// `null` = mes en curso (estimado); si no, id de la conformidad.
+  /// `null` = acumulado; si no, id de la conformidad.
   int? _selected;
   bool _initialized = false;
 
@@ -45,7 +46,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
       appBar: AppBar(title: const Text('Resumen de asistencia')),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(monthAttendanceProvider(monthKey(DateTime.now())));
+          ref.invalidate(accumulatedProvider);
           ref.invalidate(conformitiesProvider);
           await ref.read(conformitiesProvider.future);
         },
@@ -62,7 +63,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
               items: [
                 const DropdownMenuItem<int?>(
                   value: null,
-                  child: Text('Mes en curso (estimado)'),
+                  child: Text('Mi acumulado (semana, quincena, mes, año)'),
                 ),
                 for (final c in conformities)
                   DropdownMenuItem<int?>(
@@ -85,7 +86,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
             ],
             const SizedBox(height: 16),
             if (selected == null)
-              const _EstimateView()
+              const _AccumulatedView()
             else
               _ConformityView(conformity: selected),
           ],
@@ -96,131 +97,158 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// Mes en curso
+// Acumulado (semana, quincena, mes, año)
 // ---------------------------------------------------------------------------
 
-class _EstimateView extends ConsumerWidget {
-  const _EstimateView();
+class _AccumulatedView extends ConsumerStatefulWidget {
+  const _AccumulatedView();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final async =
-        ref.watch(attendanceEstimateProvider(monthKey(DateTime.now())));
-    return async.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(48),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (e, _) => Text('Error al cargar: $e'),
-      data: (s) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _Note(
-            'Cálculo preliminar con tus checadas. Lo oficial (incluido el '
-            'tiempo extra) llega al cerrar el periodo.',
+  ConsumerState<_AccumulatedView> createState() => _AccumulatedViewState();
+}
+
+class _AccumulatedViewState extends ConsumerState<_AccumulatedView> {
+  AccumulatedPeriod _period = AccumulatedPeriod.month;
+
+  /// Un día dentro del periodo a mostrar; `null` = el periodo de hoy.
+  DateTime? _date;
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(accumulatedProvider((_period, _date)));
+    final today = DateUtils.dateOnly(ref.watch(clockProvider)());
+    final current = async.value;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PillTabs(
+          labels: [for (final p in AccumulatedPeriod.values) p.label],
+          selectedIndex: _period.index,
+          onChanged: (i) => setState(() {
+            _period = AccumulatedPeriod.values[i];
+            _date = null;
+          }),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Periodo anterior',
+              icon: const Icon(Icons.chevron_left),
+              onPressed: current == null
+                  ? null
+                  : () => setState(() => _date =
+                      current.from.subtract(const Duration(days: 1))),
+            ),
+            Expanded(
+              child: Text(
+                current == null
+                    ? _period.label
+                    : DateFormats.range(current.from, current.to),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Periodo siguiente',
+              icon: const Icon(Icons.chevron_right),
+              onPressed: current == null || !current.to.isBefore(today)
+                  ? null
+                  : () => setState(
+                      () => _date = current.to.add(const Duration(days: 1))),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        async.when(
+          skipLoadingOnReload: true,
+          loading: () => const Padding(
+            padding: EdgeInsets.all(48),
+            child: Center(child: CircularProgressIndicator()),
           ),
-          const SizedBox(height: 12),
-          _StatGrid(
-            stats: [
-              _Stat(Icons.event_available_outlined, AppColors.success,
-                  'Asistencias', '${s.attendances}',
-                  'de ${s.workingDays} días laborales'),
-              _Stat(Icons.schedule, AppColors.warning, 'Retardos',
-                  '${s.lateCount}', '${s.lateMinutes} min acumulados'),
-              _Stat(Icons.cancel_outlined, AppColors.danger, 'Faltas',
-                  '${s.absences}', 'Sin checadas'),
-              _Stat(Icons.manage_search, AppColors.primary, 'En revisión',
-                  '${s.inReview}', 'Días con checadas por revisar'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          AppCard(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+          error: (e, _) => AppCard(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Detalle de incidencias',
-                  style: Theme.of(context).textTheme.titleSmall,
+                Text('No se pudo cargar el acumulado: $e',
+                    textAlign: TextAlign.center),
+                TextButton(
+                  onPressed: () =>
+                      ref.invalidate(accumulatedProvider((_period, _date))),
+                  child: const Text('Reintentar'),
                 ),
-                const SizedBox(height: 8),
-                if (s.incidents.isEmpty)
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'Sin incidencias en este periodo.',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                  ),
-                for (final d in s.incidents) ...[
-                  const Divider(),
-                  _IncidentTile(day: d),
-                ],
               ],
             ),
           ),
-        ],
-      ),
+          data: (a) => _AccumulatedBody(data: a),
+        ),
+      ],
     );
   }
 }
 
-class _IncidentTile extends StatelessWidget {
-  const _IncidentTile({required this.day});
+class _AccumulatedBody extends StatelessWidget {
+  const _AccumulatedBody({required this.data});
 
-  final AttendanceDay day;
+  final Accumulated data;
 
   @override
   Widget build(BuildContext context) {
-    final isAbsence = day.status == DayStatus.absence;
-    final (color, bg, letter) = isAbsence
-        ? (AppColors.danger, AppColors.dangerSoft, 'F')
-        : (AppColors.amber, AppColors.warningSoft, 'R');
-    final s = day.schedule;
-    final description = isAbsence
-        ? 'Sin registro de entrada ni salida'
-        : 'Entrada ${DateFormats.time(day.entry!.localTime)} · tolerancia '
-            '${DateFormats.time(s.toleranceLimit!)}';
+    final a = data;
+    String value(String key) => Accumulated.inMinutes.contains(key)
+        ? DateFormats.minutesToHours(a[key])
+        : '${a[key]}';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Text(
-              letter,
-              style: TextStyle(color: color, fontWeight: FontWeight.w800),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${DateFormats.shortDay(day.date)} · ${day.status.label}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Note(
+          'Son los mismos totales del reporte de asistencia. Solo cuentan los '
+          'días que el sistema ya calculó.',
+        ),
+        const SizedBox(height: 12),
+        _StatGrid(
+          stats: [
+            _Stat(Icons.event_available_outlined, AppColors.success,
+                'A tiempo', '${a['a_tiempo']}', 'de ${a['dias']} días'),
+            _Stat(Icons.schedule, AppColors.warning, 'Retardos',
+                '${a['retardos']}', '${a['minutos_retardo']} min acumulados'),
+            _Stat(Icons.cancel_outlined, AppColors.danger, 'Faltas',
+                '${a['faltas']}', '${a['faltas_sin_justificar']} sin justificar'),
+            _Stat(Icons.timelapse, AppColors.primary, 'Horas trabajadas',
+                value('minutos_trabajados'),
+                'Extra: ${value('extra_autorizado')}'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Todos los totales',
+                  style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              for (final e in Accumulated.labels.entries)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(e.value,
+                            style: const TextStyle(fontSize: 13)),
+                      ),
+                      Text(
+                        value(e.key),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

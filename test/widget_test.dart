@@ -4,6 +4,7 @@ import 'package:app_asistencias/core/theme/app_colors.dart';
 import 'package:app_asistencias/core/theme/neumorphism.dart';
 import 'package:app_asistencias/features/alerts/application/alerts_providers.dart';
 import 'package:app_asistencias/features/alerts/domain/alert_models.dart';
+import 'package:app_asistencias/features/attendance/application/attendance_providers.dart';
 import 'package:app_asistencias/features/attendance/domain/attendance_models.dart';
 import 'package:app_asistencias/features/attendance/domain/conformity.dart';
 import 'package:app_asistencias/features/requests/domain/leave_request.dart';
@@ -165,7 +166,38 @@ void main() {
         localTime: DateTime(2026, 11, 19, 9, 14),
         source: 'app',
         review: PunchReview.pending,
-      ));
+      ))
+      // Calendario oficial: festivo, vacaciones, falta y día con incidencia.
+      ..holidays.add(Holiday(date: DateTime(2026, 11, 16), name: 'Revolución Mexicana'))
+      ..absences.add(Absence(
+        id: 1,
+        typeKey: 'vacaciones',
+        typeName: 'Vacaciones',
+        tone: 'cielo',
+        from: DateTime(2026, 11, 9),
+        to: DateTime(2026, 11, 11),
+        days: 3,
+      ))
+      ..officialDays.addAll([
+        OfficialDay(
+          date: DateTime(2026, 11, 18),
+          status: 'falta',
+          statusLabel: 'Falta',
+          toJustify: const ['falta'],
+        ),
+        OfficialDay(
+          date: DateTime(2026, 11, 19),
+          status: 'asistencia',
+          statusLabel: 'Asistencia',
+          mark: 'incidencia',
+          schedule: '09:00 – 18:00',
+          entry: '09:14',
+          exit: '18:02',
+          lateMinutes: 14,
+          workedMinutes: 528,
+          incidents: const [DayIncident('retardo', 'Retardo')],
+        ),
+      ]);
 
     await tester.pumpWidget(ProviderScope(
       overrides: testOverrides(now: _now, auth: auth, attendance: api),
@@ -174,6 +206,18 @@ void main() {
     await settle(tester);
 
     final container = ProviderScope.containerOf(tester.element(find.byType(App)));
+
+    // El estado oficial manda sobre el cálculo del teléfono.
+    final month = container
+        .read(monthAttendanceProvider(DateTime(2026, 11)))
+        .value!;
+    AttendanceDay on(int day) => month.firstWhere((d) => d.date.day == day);
+    expect(on(10).status, DayStatus.justified);
+    expect(on(10).label, 'Vacaciones');
+    expect(on(16).status, DayStatus.holiday);
+    expect(on(18).status, DayStatus.absence);
+    expect(on(19).status, DayStatus.late);
+    expect(on(19).lateMinutes, 14);
     final router = container.read(routerProvider);
     final alerts = container.read(alertsProvider).value!;
     expect(alerts.map((a) => a.type), containsAll([
@@ -211,15 +255,39 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'Horario $view');
     }
 
-    // Periodo en curso (estimado) del resumen.
+    // Detalle de un día con datos oficiales.
+    await tester.tap(find.text('Mes'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('19'));
+    await settle(tester);
+    await tester.tap(find.text('19'));
+    await settle(tester);
+    expect(find.text('Horas trabajadas'), findsOneWidget);
+    expect(find.text('09:14 – 18:02'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'Detalle oficial');
+    Navigator.of(tester.element(find.text('Horas trabajadas'))).pop();
+    await settle(tester);
+
+    // Acumulado del resumen, en cada periodo.
     router.go(AppRoutes.summary);
     await settle(tester);
     await tester.tap(find.byType(DropdownButtonFormField<int?>));
     await settle(tester);
-    await tester.tap(find.text('Mes en curso (estimado)').last);
+    await tester.tap(
+        find.text('Mi acumulado (semana, quincena, mes, año)').last);
     await settle(tester);
-    expect(tester.takeException(), isNull, reason: 'Resumen estimado');
-    expect(find.text('Detalle de incidencias'), findsOneWidget);
+    expect(find.text('Todos los totales'), findsOneWidget);
+    for (final period in AccumulatedPeriod.values) {
+      await tester.tap(find.text(period.label));
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'Acumulado $period');
+    }
+    // Año, periodo anterior.
+    await tester.tap(find.byTooltip('Periodo anterior'));
+    await settle(tester);
+    expect(api.accumulatedQueries.last,
+        (AccumulatedPeriod.year, DateTime(2025, 12, 31)));
+    expect(find.text('1 ene – 31 dic 2025'), findsOneWidget);
 
     // El sistema pasa a modo oscuro con la app abierta: cambia la paleta y
     // todas las pantallas siguen renderizando.

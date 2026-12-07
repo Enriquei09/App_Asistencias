@@ -1,0 +1,31 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Teléfono conectado por USB: no importa la red, el tráfico va por el
+      // cable gracias a `adb reverse` (se ejecuta antes de lanzar).
+      "name": "Asistencia (teléfono USB, API local)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "preLaunchTask": "adb reverse 8000",
+      "args": ["--dart-define=API_URL=http://127.0.0.1:8000/api/v1"]
+    },
+    {
+      // Teléfono en la misma red Wi-Fi que la PC (sin cable).
+      // Cambia la IP si la de tu PC es otra (ipconfig -> IPv4 de tu red).
+      "name": "Asistencia (teléfono Wi-Fi, API local)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=API_URL=http://192.168.1.16:8000/api/v1"]
+    },
+    {
+      // Emulador de Android: 10.0.2.2 es la PC.
+      "name": "Asistencia (emulador)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}

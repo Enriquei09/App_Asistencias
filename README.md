@@ -22,7 +22,20 @@ horario y responder la conformidad de cada periodo. Consume la API
    ```
 
    Sin `API_URL` se usa `http://10.0.2.2:8000/api/v1` (la PC vista desde el
-   emulador de Android). `127.0.0.1` no sirve en un teléfono físico.
+   emulador de Android). `127.0.0.1` no sirve en un teléfono físico, salvo
+   con el cable USB (ver abajo).
+
+**Teléfono conectado por USB (PC y teléfono en redes distintas):** redirige el
+puerto por el cable y usa `127.0.0.1`. La redirección se pierde al desconectar
+el cable, así que repite `adb reverse` cada vez que lo conectes.
+
+```sh
+adb reverse tcp:8000 tcp:8000
+flutter run --dart-define=API_URL=http://127.0.0.1:8000/api/v1
+```
+
+En VS Code, la configuración **"Asistencia (teléfono USB, API local)"** de
+`.vscode/launch.json` ya hace los dos pasos.
 
 El tráfico `http` solo está permitido en builds de debug (Android) y en la red
 local (iOS). En producción la API debe ir por `https`.
@@ -36,7 +49,9 @@ local (iOS). En producción la API debe ir por `https`.
 | `GET yo` | Perfil, centro de trabajo y política (foto / ubicación obligatorias). Se guarda para abrir la app sin conexión. |
 | `GET avisos`, `POST avisos/{id}/aceptar` | Pantalla de aviso de privacidad y acuerdo; bloquea la app mientras haya pendientes (403 `aceptacion_pendiente`). |
 | `POST checadas` | Entrada/salida con GPS, precisión, foto y señal de ubicación simulada. Cada checada lleva `uuid`; sin conexión se guarda en una cola local y se manda en lote al volver la red. |
-| `GET checadas`, `GET horario` | Inicio, Mi horario (día/semana/mes) y el estimado del mes en curso. |
+| `GET checadas`, `GET horario` | Inicio y Mi horario (día/semana/mes): turno, checadas y estado estimado de los días que el sistema aún no calcula. |
+| `GET calendario` | Mi horario: festivos, ausencias (con el color de la web), faltas y asistencias oficiales. Mandan sobre el estimado del teléfono. Si falla, el mes se muestra solo con el estimado. |
+| `GET acumulado` | Resumen → "Mi acumulado": totales oficiales de la semana, quincena, mes o año, con navegación a periodos anteriores. |
 | `GET conformidades`, `POST conformidades/{id}/responder` | Resumen oficial de cada periodo cerrado y la respuesta *conforme* / *no conforme* con motivo. |
 
 `POST dispositivos/checadas` es para checadores físicos; la app no lo usa.
@@ -47,8 +62,8 @@ local (iOS). En producción la API debe ir por `https`.
   no envían nada; muestran un aviso de vista previa.
 - **Alertas**: se calculan en el teléfono a partir del horario, las checadas,
   la cola y las conformidades. No hay notificaciones push.
-- Faltas y retardos del mes en curso son un **cálculo preliminar**; los
-  oficiales llegan en la conformidad del periodo.
+- El estado de **hoy** y de los días que el sistema aún no calcula es un
+  estimado del teléfono; lo demás viene de `GET calendario`.
 
 ## Pruebas
 

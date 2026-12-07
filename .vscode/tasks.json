@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Hace que el puerto 8000 del teléfono (conectado por USB) llegue al
+      // 8000 de la PC, sin importar en qué red esté cada uno.
+      "label": "adb reverse 8000",
+      "type": "process",
+      "command": "${env:LOCALAPPDATA}\\Android\\Sdk\\platform-tools\\adb.exe",
+      "args": ["reverse", "tcp:8000", "tcp:8000"],
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    }
+  ]
+}

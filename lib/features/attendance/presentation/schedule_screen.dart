@@ -21,17 +21,18 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 
 class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   int _view = 2; // 0 Día, 1 Semana, 2 Mes
-  DateTime _month = monthKey(DateTime.now());
+  DateTime? _selectedMonth;
 
   @override
   Widget build(BuildContext context) {
-    final today = DateUtils.dateOnly(DateTime.now());
-    final monthAsync = ref.watch(monthAttendanceProvider(_month));
+    final today = DateUtils.dateOnly(ref.watch(clockProvider)());
+    final month = _selectedMonth ?? monthKey(today);
+    final monthAsync = ref.watch(monthAttendanceProvider(month));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mi horario')),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(monthAttendanceProvider(_month).future),
+        onRefresh: () => ref.refresh(monthAttendanceProvider(month).future),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
@@ -40,7 +41,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
               selectedIndex: _view,
               onChanged: (i) => setState(() {
                 _view = i;
-                if (i != 2) _month = monthKey(today);
+                if (i != 2) _selectedMonth = null;
               }),
             ),
             const SizedBox(height: 16),
@@ -51,7 +52,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
               ),
               error: (e, _) => _ErrorCard(
                 message: '$e',
-                onRetry: () => ref.invalidate(monthAttendanceProvider(_month)),
+                onRetry: () => ref.invalidate(monthAttendanceProvider(month)),
               ),
               data: (days) {
                 final todayDay = days.where((d) => d.date == today).firstOrNull;
@@ -61,18 +62,18 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                       : _DayView(day: todayDay),
                   1 => _WeekView(today: today, monthDays: days),
                   _ => _MonthView(
-                      month: _month,
+                      month: month,
                       days: days,
                       today: today,
-                      onMonthChanged: (m) => setState(() => _month = m),
+                      onMonthChanged: (m) => setState(() => _selectedMonth = m),
                     ),
                 };
               },
             ),
             const SizedBox(height: 8),
             Text(
-              'Faltas y retardos son un cálculo preliminar del teléfono. Los '
-              'oficiales llegan en la conformidad del periodo.',
+              'Los días que el sistema ya calculó muestran el estado oficial. '
+              'Hoy y los días aún sin calcular son un estimado del teléfono.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
@@ -110,22 +111,39 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
-(Color, Color) _statusColors(DayStatus s) => switch (s) {
-      DayStatus.attendance => (AppColors.success, AppColors.successSoft),
-      DayStatus.late => (AppColors.amber, AppColors.warningSoft),
-      DayStatus.absence => (AppColors.danger, AppColors.dangerSoft),
-      DayStatus.rest ||
-      DayStatus.unassigned =>
-        (AppColors.textSecondary, AppColors.muted),
-      DayStatus.pending => (AppColors.primary, AppColors.primarySoft),
-      DayStatus.upcoming => (AppColors.textSecondary, Colors.transparent),
-    };
-
-String _times(AttendanceDay d) {
-  final e = d.entry == null ? '--:--' : DateFormats.time(d.entry!.localTime);
-  final s = d.exit == null ? '--:--' : DateFormats.time(d.exit!.localTime);
-  return '$e – $s';
+(Color, Color) _statusColors(AttendanceDay? day) {
+  final s = day?.status ?? DayStatus.upcoming;
+  return switch (s) {
+    DayStatus.attendance => (AppColors.success, AppColors.successSoft),
+    DayStatus.late ||
+    DayStatus.incident =>
+      (AppColors.amber, AppColors.warningSoft),
+    DayStatus.absence => (AppColors.danger, AppColors.dangerSoft),
+    DayStatus.justified => () {
+        final c = day?.absence?.color ?? AppColors.primary;
+        return (c, c.withValues(alpha: 0.18));
+      }(),
+    DayStatus.holiday => (AppColors.primary, AppColors.primarySoft),
+    DayStatus.rest ||
+    DayStatus.unassigned =>
+      (AppColors.textSecondary, AppColors.muted),
+    DayStatus.pending => (AppColors.primary, AppColors.primarySoft),
+    DayStatus.upcoming => (AppColors.textSecondary, Colors.transparent),
+  };
 }
+
+/// Entrada y salida: las oficiales si el día ya se calculó; si no, las checadas.
+String _times(AttendanceDay d) {
+  final o = d.official;
+  final e = o?.entry ??
+      (d.entry == null ? null : DateFormats.time(d.entry!.localTime));
+  final s =
+      o?.exit ?? (d.exit == null ? null : DateFormats.time(d.exit!.localTime));
+  return '${e ?? '--:--'} – ${s ?? '--:--'}';
+}
+
+bool _hasTimes(AttendanceDay d) =>
+    d.entry != null || d.official?.entry != null;
 
 class _MonthView extends StatelessWidget {
   const _MonthView({
@@ -222,7 +240,18 @@ class _MonthView extends StatelessWidget {
               _Legend(AppColors.success,
                   'Asistencia (${counts[DayStatus.attendance]})'),
               _Legend(AppColors.warning, 'Retardo (${counts[DayStatus.late]})'),
+              if (counts[DayStatus.incident]! > 0)
+                _Legend(AppColors.amber,
+                    'Con incidencia (${counts[DayStatus.incident]})'),
               _Legend(AppColors.danger, 'Falta (${counts[DayStatus.absence]})'),
+              // Una entrada por cada tipo de ausencia, con su color de la web.
+              for (final a in {
+                for (final d in days)
+                  if (d.absence != null) d.absence!.typeName: d.absence!.color,
+              }.entries)
+                _Legend(a.value, a.key),
+              if (counts[DayStatus.holiday]! > 0)
+                _Legend(AppColors.primary, 'Festivo'),
               _Legend(AppColors.border, 'Descanso'),
             ],
           ),
@@ -262,15 +291,23 @@ class _DayCell extends StatelessWidget {
             DayStatus.upcoming ||
             DayStatus.pending =>
               (AppColors.textPrimary, Colors.transparent),
-            DayStatus.late => (AppColors.textPrimary, AppColors.warningTint),
+            DayStatus.late ||
+            DayStatus.incident =>
+              (AppColors.textPrimary, AppColors.warningTint),
             DayStatus.absence => (AppColors.danger, AppColors.dangerTint),
+            DayStatus.justified => (
+                AppColors.textPrimary,
+                (day.absence?.color ?? AppColors.primary)
+                    .withValues(alpha: 0.28),
+              ),
+            DayStatus.holiday => (AppColors.primary, AppColors.primarySoft),
             DayStatus.rest ||
             DayStatus.unassigned =>
               (AppColors.textPrimary, AppColors.muted),
           };
 
     return Semantics(
-      label: '${DateFormats.weekdayDayMonth(day.date)}: ${day.status.label}',
+      label: '${DateFormats.weekdayDayMonth(day.date)}: ${day.label}',
       button: true,
       excludeSemantics: true,
       child: InkWell(
@@ -389,11 +426,11 @@ class _WeekRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = day?.status ?? DayStatus.upcoming;
-    final (fg, bg) = _statusColors(status);
+    final (fg, bg) = _statusColors(day);
     final schedule = day?.schedule;
     final detail = switch (day) {
       null => '',
-      AttendanceDay(entry: _?) => _times(day!),
+      final d when _hasTimes(d) => _times(d),
       _ when schedule != null && schedule.isWorkday =>
         '${DateFormats.timeOfDay(schedule.start!)} – ${DateFormats.timeOfDay(schedule.end!)}',
       _ => '',
@@ -421,7 +458,9 @@ class _WeekRow extends StatelessWidget {
             ),
           ),
           if (status != DayStatus.upcoming)
-            StatusChip(label: status.label, color: fg, background: bg),
+            Flexible(
+              child: StatusChip(label: day!.label, color: fg, background: bg),
+            ),
         ],
       ),
     );
@@ -435,8 +474,10 @@ class _DayView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fg, bg) = _statusColors(day.status);
+    final (fg, bg) = _statusColors(day);
     final s = day.schedule;
+    final o = day.official;
+    final absence = day.absence;
 
     Widget row(IconData icon, String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -469,10 +510,59 @@ class _DayView extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
-              StatusChip(label: day.status.label, color: fg, background: bg),
+              Flexible(
+                child: StatusChip(label: day.label, color: fg, background: bg),
+              ),
             ],
           ),
           const SizedBox(height: 8),
+          if (absence != null)
+            row(Icons.beach_access_outlined, absence.typeName,
+                DateFormats.range(absence.from, absence.to)),
+          if (day.holiday != null)
+            row(Icons.celebration_outlined, 'Festivo', day.holiday!.name),
+          if (o != null) ...[
+            if (_hasTimes(day))
+              row(Icons.login, 'Entrada – salida', _times(day)),
+            if (o.lateMinutes > 0)
+              row(Icons.warning_amber_outlined, 'Retardo',
+                  '${o.lateMinutes} min'),
+            if (o.earlyLeaveMinutes > 0)
+              row(Icons.logout, 'Salida anticipada',
+                  '${o.earlyLeaveMinutes} min'),
+            if (o.workedMinutes > 0)
+              row(Icons.timelapse, 'Horas trabajadas',
+                  DateFormats.minutesToHours(o.workedMinutes)),
+            if (o.extraAuthorizedMinutes > 0)
+              row(Icons.more_time, 'Tiempo extra autorizado',
+                  DateFormats.minutesToHours(o.extraAuthorizedMinutes)),
+            if (o.incidents.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final i in o.incidents)
+                      StatusChip(
+                        label: i.label,
+                        color: AppColors.amber,
+                        background: AppColors.warningSoft,
+                      ),
+                  ],
+                ),
+              ),
+            if (o.toJustify.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  'Puedes justificarlo con Recursos Humanos.',
+                  style:
+                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ),
+            const Divider(),
+          ],
           if (s.isWorkday) ...[
             row(Icons.schedule, 'Turno',
                 '${DateFormats.timeOfDay(s.start!)} – ${DateFormats.timeOfDay(s.end!)}'
@@ -484,7 +574,7 @@ class _DayView extends StatelessWidget {
               row(Icons.location_on_outlined, 'Comisión', s.commission!),
             if (s.templateName != null)
               row(Icons.badge_outlined, 'Horario', s.templateName!),
-            if (day.lateMinutes > 0)
+            if (o == null && day.lateMinutes > 0)
               row(Icons.warning_amber_outlined, 'Retardo estimado',
                   '${day.lateMinutes} min'),
           ] else

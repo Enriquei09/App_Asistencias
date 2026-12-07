@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'calendar_models.dart';
+
+export 'calendar_models.dart';
+
 /// Un día de `GET /horario`.
 class ScheduleDay {
   const ScheduleDay({
@@ -276,13 +280,16 @@ class PendingPunch {
       );
 }
 
-/// Estado estimado de un día, calculado en el teléfono a partir del horario y
-/// las checadas. El oficial (faltas, retardos, tiempo extra) es el resumen del
-/// periodo que entrega el backend en la conformidad.
+/// Estado de un día. Si el sistema ya calculó la jornada (`GET /calendario`)
+/// se usa esa; si no (hoy, o un backend sin calendario), se estima en el
+/// teléfono con el horario y las checadas.
 enum DayStatus {
   attendance('Asistencia'),
   late('Retardo'),
+  incident('Con incidencia'),
   absence('Falta'),
+  justified('Justificado'),
+  holiday('Festivo'),
   rest('Descanso'),
   pending('Pendiente'),
   upcoming('Próximo'),
@@ -301,6 +308,9 @@ class AttendanceDay {
     this.entry,
     this.exit,
     this.lateMinutes = 0,
+    this.official,
+    this.holiday,
+    this.absence,
   });
 
   final DateTime date;
@@ -311,14 +321,36 @@ class AttendanceDay {
   final Punch? exit;
   final int lateMinutes;
 
+  /// La jornada calculada por el sistema, si ya existe.
+  final OfficialDay? official;
+  final Holiday? holiday;
+
+  /// Vacaciones, permiso o incapacidad que cubre el día.
+  final Absence? absence;
+
+  /// `true` si el estado viene del sistema y no de un cálculo del teléfono.
+  bool get isOfficial => official != null || absence != null || holiday != null;
+
+  /// Texto del estado: el nombre de la ausencia o del festivo si los hay.
+  String get label => switch (status) {
+        DayStatus.justified => absence?.typeName ?? status.label,
+        DayStatus.holiday => holiday?.name ?? status.label,
+        _ => status.label,
+      };
+
   bool get hasPunchInReview =>
       punches.any((p) => p.review == PunchReview.pending);
 
   /// Calcula el estado del día. [now] se inyecta para poder probarlo.
+  /// [official], [holiday] y [absence] vienen de `GET /calendario` y mandan
+  /// sobre el cálculo local.
   factory AttendanceDay.derive({
     required ScheduleDay schedule,
     required List<Punch> punches,
     required DateTime now,
+    OfficialDay? official,
+    Holiday? holiday,
+    Absence? absence,
   }) {
     final date = schedule.date;
     final today = DateUtils.dateOnly(now);
@@ -357,6 +389,27 @@ class AttendanceDay {
       status = DayStatus.absence;
     }
 
+    // Lo oficial manda sobre el cálculo local.
+    if (absence != null) {
+      status = DayStatus.justified;
+      late = 0;
+    } else if (official != null) {
+      if (official.isAbsence) {
+        status = official.justified.contains('falta')
+            ? DayStatus.justified
+            : DayStatus.absence;
+      } else if (official.isLate) {
+        status = DayStatus.late;
+      } else if (official.hasIncident) {
+        status = DayStatus.incident;
+      } else {
+        status = DayStatus.attendance;
+      }
+      late = official.lateMinutes;
+    } else if (holiday != null && entry == null) {
+      status = DayStatus.holiday;
+    }
+
     return AttendanceDay(
       date: date,
       schedule: schedule,
@@ -365,62 +418,9 @@ class AttendanceDay {
       entry: entry,
       exit: exit,
       lateMinutes: late,
-    );
-  }
-}
-
-/// Totales estimados del periodo en curso (aún no cerrado).
-class AttendanceEstimate {
-  const AttendanceEstimate({
-    required this.attendances,
-    required this.workingDays,
-    required this.lateCount,
-    required this.lateMinutes,
-    required this.absences,
-    required this.inReview,
-    required this.incidents,
-  });
-
-  final int attendances;
-  final int workingDays;
-  final int lateCount;
-  final int lateMinutes;
-  final int absences;
-  final int inReview;
-
-  /// Días con falta o retardo.
-  final List<AttendanceDay> incidents;
-
-  factory AttendanceEstimate.from(Iterable<AttendanceDay> days) {
-    var attendances = 0, late = 0, lateMinutes = 0, absences = 0, review = 0;
-    final incidents = <AttendanceDay>[];
-    for (final d in days) {
-      if (d.hasPunchInReview) review++;
-      switch (d.status) {
-        case DayStatus.attendance:
-          attendances++;
-        case DayStatus.late:
-          late++;
-          lateMinutes += d.lateMinutes;
-          incidents.add(d);
-        case DayStatus.absence:
-          absences++;
-          incidents.add(d);
-        case DayStatus.rest ||
-              DayStatus.pending ||
-              DayStatus.upcoming ||
-              DayStatus.unassigned:
-          break;
-      }
-    }
-    return AttendanceEstimate(
-      attendances: attendances,
-      workingDays: attendances + late + absences,
-      lateCount: late,
-      lateMinutes: lateMinutes,
-      absences: absences,
-      inReview: review,
-      incidents: incidents,
+      official: official,
+      holiday: holiday,
+      absence: absence,
     );
   }
 }

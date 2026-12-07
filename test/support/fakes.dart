@@ -161,6 +161,58 @@ class FakeAttendanceRepository implements AttendanceRepository {
         .toList();
   }
 
+  /// Lo que devuelve `GET /calendario` (vacío por defecto).
+  List<Holiday> holidays = [];
+  List<Absence> absences = [];
+  List<OfficialDay> officialDays = [];
+
+  /// Totales de `GET /acumulado`.
+  Map<String, int> accumulatedTotals = {'dias': 15, 'a_tiempo': 13, 'retardos': 2};
+  final accumulatedQueries = <(AccumulatedPeriod, DateTime?)>[];
+
+  @override
+  Future<AttendanceCalendar> fetchCalendar(DateTime from, DateTime to) async {
+    if (offline) throw _network;
+    bool inRange(DateTime d) => !d.isBefore(from) && !d.isAfter(to);
+    return AttendanceCalendar(
+      from: from,
+      to: to,
+      holidays: holidays.where((h) => inRange(h.date)).toList(),
+      absences: absences
+          .where((a) => !a.to.isBefore(from) && !a.from.isAfter(to))
+          .toList(),
+      days: officialDays.where((d) => inRange(d.date)).toList(),
+    );
+  }
+
+  @override
+  Future<Accumulated> fetchAccumulated(
+    AccumulatedPeriod period, {
+    DateTime? date,
+  }) async {
+    if (offline) throw _network;
+    accumulatedQueries.add((period, date));
+    final d = DateUtils.dateOnly(date ?? now);
+    final (from, to) = switch (period) {
+      AccumulatedPeriod.week => (
+          DateTime(d.year, d.month, d.day - d.weekday + 1),
+          DateTime(d.year, d.month, d.day - d.weekday + 7),
+        ),
+      AccumulatedPeriod.fortnight => d.day <= 15
+          ? (DateTime(d.year, d.month), DateTime(d.year, d.month, 15))
+          : (DateTime(d.year, d.month, 16), DateTime(d.year, d.month + 1, 0)),
+      AccumulatedPeriod.month =>
+        (DateTime(d.year, d.month), DateTime(d.year, d.month + 1, 0)),
+      AccumulatedPeriod.year => (DateTime(d.year), DateTime(d.year, 12, 31)),
+    };
+    return Accumulated(
+      period: period,
+      from: from,
+      to: to,
+      totals: accumulatedTotals,
+    );
+  }
+
   @override
   Future<List<PunchResult>> sendPunches(List<PendingPunch> batch) async {
     if (offline) throw _network;

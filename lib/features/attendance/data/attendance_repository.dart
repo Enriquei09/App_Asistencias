@@ -11,6 +11,16 @@ abstract interface class AttendanceRepository {
   /// `GET /checadas` (máximo 93 días por consulta).
   Future<List<Punch>> fetchPunches(DateTime from, DateTime to);
 
+  /// `GET /calendario` (máximo 42 días por consulta).
+  Future<AttendanceCalendar> fetchCalendar(DateTime from, DateTime to);
+
+  /// `GET /acumulado` del periodo que contiene [date] (sin fecha, hoy en la
+  /// zona del centro de trabajo).
+  Future<Accumulated> fetchAccumulated(
+    AccumulatedPeriod period, {
+    DateTime? date,
+  });
+
   /// `POST /checadas` en lote. Devuelve un resultado por checada, en el mismo orden.
   Future<List<PunchResult>> sendPunches(List<PendingPunch> punches);
 
@@ -57,6 +67,30 @@ class ApiAttendanceRepository implements AttendanceRepository {
       for (final c in (json['checadas'] as List? ?? const []))
         Punch.fromJson(Map<String, dynamic>.from(c as Map)),
     ];
+  }
+
+  @override
+  Future<AttendanceCalendar> fetchCalendar(DateTime from, DateTime to) async {
+    final json = await _api.get(
+      '/calendario',
+      query: {'desde': _ymd(from), 'hasta': _ymd(to)},
+    );
+    return AttendanceCalendar.fromJson(json);
+  }
+
+  @override
+  Future<Accumulated> fetchAccumulated(
+    AccumulatedPeriod period, {
+    DateTime? date,
+  }) async {
+    final json = await _api.get(
+      '/acumulado',
+      query: {
+        'periodo': period.apiValue,
+        if (date != null) 'fecha': _ymd(date),
+      },
+    );
+    return Accumulated.fromJson(json);
   }
 
   @override

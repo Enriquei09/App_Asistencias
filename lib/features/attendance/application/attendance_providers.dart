@@ -29,7 +29,7 @@ final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// Normaliza una fecha al primer día de su mes (clave de los providers family).
 DateTime monthKey(DateTime d) => DateTime(d.year, d.month);
 
-/// Horario + checadas de un mes, con el estado estimado de cada día.
+/// Horario, checadas y calendario oficial de un mes, con el estado de cada día.
 final monthAttendanceProvider =
     FutureProvider.family<List<AttendanceDay>, DateTime>((ref, month) async {
   final repo = ref.watch(attendanceRepositoryProvider);
@@ -37,8 +37,16 @@ final monthAttendanceProvider =
   final from = DateTime(month.year, month.month);
   final to = DateTime(month.year, month.month + 1, 0);
 
-  final (schedule, punches) =
-      await (repo.fetchSchedule(from, to), repo.fetchPunches(from, to)).wait;
+  // Si el calendario falla, el mes se muestra igual con el cálculo local.
+  final calendarFuture = repo
+      .fetchCalendar(from, to)
+      .then<AttendanceCalendar?>((c) => c, onError: (_) => null);
+
+  final (schedule, punches, calendar) = await (
+    repo.fetchSchedule(from, to),
+    repo.fetchPunches(from, to),
+    calendarFuture,
+  ).wait;
 
   final byDay = <DateTime, List<Punch>>{};
   for (final p in punches) {
@@ -51,16 +59,21 @@ final monthAttendanceProvider =
         schedule: s,
         punches: byDay[s.date] ?? const [],
         now: now,
+        official: calendar?.dayOn(s.date),
+        holiday: calendar?.holidayOn(s.date),
+        absence: calendar?.absenceOn(s.date),
       ),
   ];
 });
 
-/// Totales estimados de un mes, hasta hoy.
-final attendanceEstimateProvider =
-    FutureProvider.family<AttendanceEstimate, DateTime>((ref, month) async {
-  final days = await ref.watch(monthAttendanceProvider(month).future);
-  final today = DateUtils.dateOnly(ref.watch(clockProvider)());
-  return AttendanceEstimate.from(days.where((d) => !d.date.isAfter(today)));
+/// Totales oficiales de una semana, quincena, mes o año. La fecha `null`
+/// significa "el periodo de hoy".
+final accumulatedProvider = FutureProvider.autoDispose
+    .family<Accumulated, (AccumulatedPeriod, DateTime?)>((ref, key) {
+  final (period, date) = key;
+  return ref
+      .watch(attendanceRepositoryProvider)
+      .fetchAccumulated(period, date: date);
 });
 
 /// Estado de hoy para Inicio. Si no hay conexión, muestra al menos lo que
@@ -226,6 +239,7 @@ class PunchController extends Notifier<PunchQueueState> {
     // Refresca lo que se muestra con las checadas recién registradas.
     final now = ref.read(clockProvider)();
     ref.invalidate(monthAttendanceProvider(monthKey(now)));
+    ref.invalidate(accumulatedProvider);
   }
 
   void clearRejections() => state = state.copyWith(rejections: const []);
